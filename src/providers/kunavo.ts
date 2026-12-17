@@ -84,9 +84,16 @@ export async function getKunavoPricing(): Promise<ProviderPricing> {
     throw new Error("Expected a USD model list from Kunavo");
   }
 
-  const models = data.models
-    .filter((model) => model.endpoint === "chat" && model.pricing?.unit === "per_1m_tokens")
-    .map(normalizeModel);
+  const models: ModelPricing[] = [];
+  for (const [index, model] of data.models.entries()) {
+    if (model?.endpoint !== "chat" || model.pricing?.unit !== "per_1m_tokens") continue;
+    try {
+      models.push(normalizeModel(model));
+    } catch (error) {
+      // A partial model could underprice long contexts. Skip both tiers together.
+      console.warn(`Skipping Kunavo model at index ${index}`, error);
+    }
+  }
   if (!models.length) throw new Error("Kunavo returned no token-priced chat models");
 
   return {

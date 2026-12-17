@@ -25,7 +25,7 @@ Daily TypeScript scraper that normalizes pricing from Google Gemini, OpenAI, Ant
 - Fetches each provider's pricing source (markdown docs for Gemini/OpenAI/Claude/Groq/Doubleword; JSON APIs for OpenRouter, LiteLLM, Wafer, OrcaRouter, and Kunavo; the embedded Next.js flight payload for Baseten).
 - Parses the documents with remark (GFM) and normalizes prices into a unified shape: `{ provider, source, models: [{ id, name, provider, tiers: [{ input, output, cacheRead, cacheWrite, other }] }] }`.
 - Infers each model's modality (`text`, `image`, `audio`, `video`, `embedding`, `rerank`) with the shared helper in `src/utils/modality.ts`, using explicit signals, architecture fields, and model-ID keywords (e.g. `embed`, `rerank`, `sora`/`veo`/`kling`, `lyria`/`tts`).
-- Reads [Kunavo chat rates](https://kunavo.com/pricing.json) in USD per million tokens. When the input exceeds `above_input_tokens`, the long-context tier applies to the whole request, including cache reads and writes.
+- Reads [Kunavo chat rates](https://kunavo.com/pricing.json) in USD per million tokens. When the input exceeds `above_input_tokens`, the long-context tier applies to the whole request, including cache reads and writes. Malformed chat entries are skipped with a warning. If the Kunavo feed fails or has no valid chat entries, the snapshot omits Kunavo and refreshes the existing providers.
 - Writes the result to `data/pricing.json`.
 
 ## Consume
@@ -87,6 +87,7 @@ curl https://raw.githubusercontent.com/anuran-roy/unified-llm-pricing/refs/heads
     - `name` — human-readable name.
     - `provider` — provider slug.
     - `tiers[]` — pricing tiers (`standard`, `batch`, `flex`, `fast`, `default`).
+      - Kunavo uses the tier name `above_<N>_input_tokens` with `metadata.aboveInputTokens` set to the numeric threshold `N`. At exactly `N` input tokens the standard rate still applies. These tiers appear in the price list and raw data, outside the discount-tier comparison.
       - Each tier has `input`, `output`, `cacheRead`, `cacheWrite`, `other` arrays of prices.
 - Each `Price` has `amount`, `currency`, `pricingType` (`token` | `image` | `audio` | `video` | `request` | `minute` | `hour` | `character`), `units` (price per `units`, e.g. `1000000` tokens), optional `modality` (`text` | `image` | `audio` | `video` | `embedding` | `rerank`), and `raw` (the original string from the source).
 

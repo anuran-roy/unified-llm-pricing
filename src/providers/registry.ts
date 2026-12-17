@@ -23,3 +23,6 @@ export const PROVIDER_REGISTRY = {
   wafer: getWaferPricing,
   orcarouter: getOrcaRouterPricing
 }
+
+// These sources may be omitted from a refresh if their feed is unavailable.
+export const OPTIONAL_PROVIDERS = new Set(["kunavo"]);

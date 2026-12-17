@@ -49,3 +49,25 @@ test("rejects unexpected currencies", async (t) => {
   t.mock.method(globalThis, "fetch", async () => Response.json({ currency: "EUR", models: [standard] }));
   await assert.rejects(getKunavoPricing(), /USD/);
 });
+
+test("skips malformed entries without losing valid siblings or publishing a partial tier", async (t) => {
+  const models = [
+    null,
+    { ...standard, id: "" },
+    { ...standard, pricing: { ...standard.pricing, input: -1 } },
+    { ...standard, pricing: { ...standard.pricing, long_context: { above_input_tokens: 10 } } },
+    standard,
+  ];
+  t.mock.method(globalThis, "fetch", async () => Response.json({ currency: "USD", models }));
+  const warn = t.mock.method(console, "warn", () => {});
+  const result = await getKunavoPricing();
+  assert.deepEqual(result.models.map((model) => model.id), ["chat-a"]);
+  assert.ok(warn.mock.callCount() > 0);
+});
+
+test("rejects an empty feed after filtering invalid chat rates", async (t) => {
+  const models = [{ ...standard, pricing: { ...standard.pricing, output: null } }];
+  t.mock.method(globalThis, "fetch", async () => Response.json({ currency: "USD", models }));
+  t.mock.method(console, "warn", () => {});
+  await assert.rejects(getKunavoPricing(), /no token-priced chat models/);
+});
