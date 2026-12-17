@@ -1,6 +1,6 @@
 # Unified LLM Pricing
 
-Daily TypeScript scraper that normalizes pricing from Google Gemini, OpenAI, Anthropic Claude, Groq, Doubleword, OpenRouter, LiteLLM, Baseten, Wafer, and OrcaRouter into `data/pricing.json` — plus a live dashboard, API, and API reference built on top of it.
+Daily TypeScript scraper that normalizes pricing from Google Gemini, OpenAI, Anthropic Claude, Groq, Doubleword, OpenRouter, LiteLLM, Baseten, Wafer, OrcaRouter, and Kunavo into `data/pricing.json` — plus a live dashboard, API, and API reference built on top of it.
 
 - **Raw data:** [`data/pricing.json`](https://raw.githubusercontent.com/anuran-roy/unified-llm-pricing/refs/heads/main/data/pricing.json) (regenerated daily by a GitHub Action)
 - **Live dashboard:** <https://unified-llm-pricing.anuran.dev>
@@ -18,12 +18,14 @@ Daily TypeScript scraper that normalizes pricing from Google Gemini, OpenAI, Ant
 - LiteLLM
 - Baseten
 - Wafer
+- Kunavo
 
 ## How it works
 
-- Fetches each provider's pricing source (markdown docs for Gemini/OpenAI/Claude/Groq/Doubleword; JSON APIs for OpenRouter, LiteLLM, Wafer, and OrcaRouter; the embedded Next.js flight payload for Baseten).
+- Fetches each provider's pricing source (markdown docs for Gemini/OpenAI/Claude/Groq/Doubleword; JSON APIs for OpenRouter, LiteLLM, Wafer, OrcaRouter, and Kunavo; the embedded Next.js flight payload for Baseten).
 - Parses the documents with remark (GFM) and normalizes prices into a unified shape: `{ provider, source, models: [{ id, name, provider, tiers: [{ input, output, cacheRead, cacheWrite, other }] }] }`.
 - Infers each model's modality (`text`, `image`, `audio`, `video`, `embedding`, `rerank`) with the shared helper in `src/utils/modality.ts`, using explicit signals, architecture fields, and model-ID keywords (e.g. `embed`, `rerank`, `sora`/`veo`/`kling`, `lyria`/`tts`).
+- Reads [Kunavo chat rates](https://kunavo.com/pricing.json) in USD per million tokens. When the input exceeds `above_input_tokens`, the long-context tier applies to the whole request, including cache reads and writes.
 - Writes the result to `data/pricing.json`.
 
 ## Consume
@@ -78,7 +80,7 @@ curl https://raw.githubusercontent.com/anuran-roy/unified-llm-pricing/refs/heads
 
 - `generatedAt` — ISO timestamp of when the snapshot was generated.
 - `providers[]` — one entry per provider.
-  - `provider` — provider slug (`openai`, `anthropic`, `google`, `groq`, `doubleword`, `openrouter`, `litellm`, `baseten`, `wafer`, `orcarouter`).
+  - `provider` — provider slug (`openai`, `anthropic`, `google`, `groq`, `doubleword`, `openrouter`, `litellm`, `baseten`, `wafer`, `orcarouter`, `kunavo`).
   - `source.url` / `source.fetchedAt` — where the pricing was scraped from and when.
   - `models[]` — one entry per model.
     - `id` — model ID (e.g. `gemini-3.7-flash`, `gpt-5.6-sol`).
