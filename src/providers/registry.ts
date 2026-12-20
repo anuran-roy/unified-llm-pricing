@@ -1,5 +1,6 @@
 import { getBasetenPricing } from "./baseten";
 import { getClaudePricing } from "./claude";
+import { getClodPricing } from "./clod";
 import { getDoublewordPricing } from "./doubleword";
 import { getGeminiPricing } from "./gemini";
 import { getGroqPricing } from "./groq";
@@ -19,5 +20,6 @@ export const PROVIDER_REGISTRY = {
   litellm: getLiteLLMPricing,
   // baseten: getBasetenPricing,
   wafer: getWaferPricing,
-  orcarouter: getOrcaRouterPricing
+  orcarouter: getOrcaRouterPricing,
+  clod: getClodPricing
 }
