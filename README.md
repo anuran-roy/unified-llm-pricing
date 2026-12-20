@@ -79,7 +79,7 @@ curl https://raw.githubusercontent.com/anuran-roy/unified-llm-pricing/refs/heads
 
 - `generatedAt` — ISO timestamp of when the snapshot was generated.
 - `providers[]` — one entry per provider.
-  - `provider` — provider slug (`openai`, `anthropic`, `google`, `groq`, `doubleword`, `openrouter`, `litellm`, `baseten`, `wafer`, `orcarouter`).
+  - `provider` — provider slug (`openai`, `anthropic`, `google`, `groq`, `doubleword`, `openrouter`, `litellm`, `baseten`, `wafer`, `orcarouter`, `clod`).
   - `source.url` / `source.fetchedAt` — where the pricing was scraped from and when.
   - `models[]` — one entry per model.
     - `id` — model ID (e.g. `gemini-3.7-flash`, `gpt-5.6-sol`).

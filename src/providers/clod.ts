@@ -14,6 +14,7 @@ const URL =
   "https://app.clod.io/models.json";
 
 const PROVIDER = "clod";
+const FETCH_TIMEOUT_MS = 30_000;
 
 interface ClodPrice {
   key: string;
@@ -43,19 +44,46 @@ interface ClodCatalog {
 }
 
 function modalityOf(model: ClodModel): Modality {
-  const keys = (model.types ?? []).map((t) => t.key);
-  const outputs = keys.map((k) => k.split("-")[1] ?? "");
+  const keys = (model.types ?? []).map((t) =>
+    t.key.toLowerCase(),
+  );
+
+  /*
+   * Type keys look like "<input>-<output>" (e.g. "text-video"),
+   * but may also be written as "<input>-to-<output>"
+   * (e.g. "text-to-speech", "speech-to-text"), so drop the
+   * "to" connector before reading the output segment.
+   */
+  const parts = keys.map((k) =>
+    k.split("-").filter((part) => part && part !== "to"),
+  );
+  const inputs = parts.map((p) => p[0] ?? "");
+  const outputs = parts.map((p) =>
+    p.length > 1 ? p[p.length - 1] : "",
+  );
 
   if (outputs.includes("video")) return "video";
   if (outputs.includes("image")) return "image";
-  if (outputs.includes("speech")) return "audio";
+  if (
+    outputs.includes("speech") ||
+    outputs.includes("audio") ||
+    outputs.includes("transcription")
+  ) {
+    return "audio";
+  }
   if (outputs.includes("embedding")) return "embedding";
-  if (keys.some((k) => k.startsWith("speech-"))) return "audio";
+  if (
+    inputs.includes("speech") ||
+    inputs.includes("audio")
+  ) {
+    return "audio";
+  }
   return "text";
 }
 
 function price(
   amount: number,
+  currency: string,
   units: number,
   pricingType: Price["pricingType"],
   modality: Modality,
@@ -63,7 +91,7 @@ function price(
 ): Price {
   return {
     amount,
-    currency: "USD",
+    currency,
     units,
     pricingType,
     modality,
@@ -79,6 +107,8 @@ function normalizeModel(
   }
 
   const modality = modalityOf(model);
+  const currency =
+    model.pricing?.currency?.trim().toUpperCase() || "USD";
 
   const tier: PricingTier = {
     name: "standard",
@@ -94,32 +124,50 @@ function normalizeModel(
       continue;
     }
 
-    const raw = p.price + " USD per " + (p.per_quantity ?? 1) + " " + (p.unit ?? "");
+    /*
+     * `per_quantity` is the quantity the catalog price applies
+     * to; fall back to the basis implied by the price key.
+     */
+    const quantity = (fallback: number): number =>
+      typeof p.per_quantity === "number" &&
+      Number.isFinite(p.per_quantity) &&
+      p.per_quantity > 0
+        ? p.per_quantity
+        : fallback;
+
+    const raw =
+      p.price +
+      " " +
+      currency +
+      " per " +
+      (p.per_quantity ?? 1) +
+      " " +
+      (p.unit ?? "");
 
     switch (p.key) {
       case "input_per_1m_tokens":
-        tier.input!.push(price(p.price, 1_000_000, "token", modality, raw));
+        tier.input!.push(price(p.price, currency, quantity(1_000_000), "token", modality, raw));
         break;
       case "output_per_1m_tokens":
-        tier.output!.push(price(p.price, 1_000_000, "token", modality, raw));
+        tier.output!.push(price(p.price, currency, quantity(1_000_000), "token", modality, raw));
         break;
       case "cached_input_per_1m_tokens":
-        tier.cacheRead!.push(price(p.price, 1_000_000, "token", modality, raw));
+        tier.cacheRead!.push(price(p.price, currency, quantity(1_000_000), "token", modality, raw));
         break;
       case "per_second":
-        tier.other!.push(price(p.price, 1, "second", modality, raw));
+        tier.other!.push(price(p.price, currency, quantity(1), "second", modality, raw));
         break;
       case "per_image":
-        tier.other!.push(price(p.price, 1, "image", "image", raw));
+        tier.other!.push(price(p.price, currency, quantity(1), "image", "image", raw));
         break;
       case "per_video":
-        tier.other!.push(price(p.price, 1, "video", "video", raw));
+        tier.other!.push(price(p.price, currency, quantity(1), "video", "video", raw));
         break;
       case "per_minute":
-        tier.other!.push(price(p.price, 1, "minute", modality, raw));
+        tier.other!.push(price(p.price, currency, quantity(1), "minute", modality, raw));
         break;
       case "per_1m_characters":
-        tier.other!.push(price(p.price, 1_000_000, "character", modality, raw));
+        tier.other!.push(price(p.price, currency, quantity(1_000_000), "character", modality, raw));
         break;
       default:
         break;
@@ -155,6 +203,7 @@ export async function getClodPricing(): Promise<ProviderPricing> {
       "User-Agent": "unified-llm-pricing/1.0",
       Accept: "application/json",
     },
+    signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
   });
 
   if (!response.ok) {
