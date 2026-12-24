@@ -1,6 +1,6 @@
 # Unified LLM Pricing
 
-Daily TypeScript scraper that normalizes pricing from Google Gemini, OpenAI, Anthropic Claude, Groq, Doubleword, OpenRouter, LiteLLM, Baseten, Wafer, and OrcaRouter into `data/pricing.json` — plus a live dashboard, API, and API reference built on top of it.
+Daily TypeScript scraper that normalizes pricing from Google Gemini, OpenAI, Anthropic Claude, Groq, Doubleword, OpenRouter, LiteLLM, Baseten, Wafer, OrcaRouter, and CLōD into `data/pricing.json` — plus a live dashboard, API, and API reference built on top of it.
 
 - **Raw data:** [`data/pricing.json`](https://raw.githubusercontent.com/anuran-roy/unified-llm-pricing/refs/heads/main/data/pricing.json) (regenerated daily by a GitHub Action)
 - **Live dashboard:** <https://unified-llm-pricing.anuran.dev>
@@ -18,10 +18,11 @@ Daily TypeScript scraper that normalizes pricing from Google Gemini, OpenAI, Ant
 - LiteLLM
 - Baseten
 - Wafer
+- CLōD
 
 ## How it works
 
-- Fetches each provider's pricing source (markdown docs for Gemini/OpenAI/Claude/Groq/Doubleword; JSON APIs for OpenRouter, LiteLLM, Wafer, and OrcaRouter; the embedded Next.js flight payload for Baseten).
+- Fetches each provider's pricing source (markdown docs for Gemini/OpenAI/Claude/Groq/Doubleword; JSON APIs for OpenRouter, LiteLLM, Wafer, OrcaRouter, and CLōD; the embedded Next.js flight payload for Baseten).
 - Parses the documents with remark (GFM) and normalizes prices into a unified shape: `{ provider, source, models: [{ id, name, provider, tiers: [{ input, output, cacheRead, cacheWrite, other }] }] }`.
 - Infers each model's modality (`text`, `image`, `audio`, `video`, `embedding`, `rerank`) with the shared helper in `src/utils/modality.ts`, using explicit signals, architecture fields, and model-ID keywords (e.g. `embed`, `rerank`, `sora`/`veo`/`kling`, `lyria`/`tts`).
 - Writes the result to `data/pricing.json`.
@@ -78,7 +79,7 @@ curl https://raw.githubusercontent.com/anuran-roy/unified-llm-pricing/refs/heads
 
 - `generatedAt` — ISO timestamp of when the snapshot was generated.
 - `providers[]` — one entry per provider.
-  - `provider` — provider slug (`openai`, `anthropic`, `google`, `groq`, `doubleword`, `openrouter`, `litellm`, `baseten`, `wafer`, `orcarouter`).
+  - `provider` — provider slug (`openai`, `anthropic`, `google`, `groq`, `doubleword`, `openrouter`, `litellm`, `baseten`, `wafer`, `orcarouter`, `clod`).
   - `source.url` / `source.fetchedAt` — where the pricing was scraped from and when.
   - `models[]` — one entry per model.
     - `id` — model ID (e.g. `gemini-3.7-flash`, `gpt-5.6-sol`).
