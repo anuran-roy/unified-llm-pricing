@@ -229,14 +229,15 @@ export function computeStats(data: PricingData): OverviewStats {
       const modalities = new Set<string>();
       for (const tier of model.tiers) {
         tierCounts[tier.name] = (tierCounts[tier.name] ?? 0) + 1;
-        for (const arr of [tier.input, tier.output, tier.cacheRead, tier.cacheWrite]) {
-          for (const p of arr) {
+        for (const field of ["input", "output", "cacheRead", "cacheWrite"] as const) {
+          for (const p of tier[field]) {
             if (p.pricingType !== "token") continue;
             modalities.add(effectiveModality(model, p));
-            if (tier === mainTier) {
+            if (tier === mainTier && field === "input") {
               const v = usdPerMillion(p);
               if (v !== null) {
                 inputs.push(v);
+                standardInputs.push(v);
                 const mod = effectiveModality(model, p);
                 (inputsByModality[mod] ??= []).push(v);
                 standardModalities.add(mod);
@@ -254,7 +255,6 @@ export function computeStats(data: PricingData): OverviewStats {
       for (const m of modalities) modalityCounts[m] = (modalityCounts[m] ?? 0) + 1;
     }
     if (cheapestInput !== null) {
-      standardInputs.push(...inputs);
       if (!cheapestOverall || cheapestInput < cheapestOverall.price) {
         cheapestOverall = { model: cheapestModel ?? "", provider: provider.provider, price: cheapestInput };
       }
