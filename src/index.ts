@@ -1,5 +1,5 @@
 import fs from "node:fs/promises";
-import { PROVIDER_REGISTRY } from "./providers/registry";
+import { OPTIONAL_PROVIDERS, PROVIDER_REGISTRY } from "./providers/registry";
 import type {
   ProviderPricing,
   UnifiedPricing,
@@ -14,8 +14,13 @@ async function main() {
   const providers: ProviderPricing[] = [];
   const startTime = performance.now();
 
-  for (const getPricing of Object.values(PROVIDER_REGISTRY)) {
-    providers.push(await getPricing());
+  for (const [name, getPricing] of Object.entries(PROVIDER_REGISTRY)) {
+    try {
+      providers.push(await getPricing());
+    } catch (error) {
+      if (!OPTIONAL_PROVIDERS.has(name)) throw error;
+      console.warn(`Omitting ${name} from this snapshot`, error);
+    }
   }
 
   const result: UnifiedPricing = {

@@ -3,6 +3,7 @@ import { getClaudePricing } from "./claude";
 import { getDoublewordPricing } from "./doubleword";
 import { getGeminiPricing } from "./gemini";
 import { getGroqPricing } from "./groq";
+import { getKunavoPricing } from "./kunavo";
 import { getLiteLLMPricing } from "./litellm";
 import { getOpenAIPricing } from "./openai";
 import { getOpenRouterPricing } from "./openrouter";
@@ -16,8 +17,12 @@ export const PROVIDER_REGISTRY = {
   groq: getGroqPricing,
   doubleword: getDoublewordPricing,
   openrouter: getOpenRouterPricing,
+  kunavo: getKunavoPricing,
   litellm: getLiteLLMPricing,
   // baseten: getBasetenPricing,
   wafer: getWaferPricing,
   orcarouter: getOrcaRouterPricing
 }
+
+// These sources may be omitted from a refresh if their feed is unavailable.
+export const OPTIONAL_PROVIDERS = new Set(["kunavo"]);
